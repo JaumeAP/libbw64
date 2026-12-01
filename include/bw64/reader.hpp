@@ -104,9 +104,6 @@ namespace bw64 {
     uint32_t fileSize() const { return fileSize_; }
     /// @brief Get format tag
     uint16_t formatTag() const { return formatTag_; };
-    /// @brief True if the samples in the file are IEEE float32, false if they
-    /// are integer PCM
-    bool isFloat() const { return formatChunk()->isFloat(); }
     /// @brief Get number of channels
     uint16_t channels() const { return channelCount_; };
     /// @brief Get sample rate
@@ -291,13 +288,8 @@ namespace bw64 {
         if (!fileStream_.good())
           throw std::runtime_error("file error while reading frames");
 
-        if (isFloat()) {
-          utils::decodeFloat32Samples(rawDataBuffer_.data(), outBuffer,
-                                      frames * channels());
-        } else {
-          utils::decodePcmSamples(rawDataBuffer_.data(), outBuffer,
-                                  frames * channels(), bitDepth());
-        }
+        utils::decodePcmSamples(rawDataBuffer_.data(), outBuffer,
+                                frames * channels(), bitDepth());
       }
 
       return frames;

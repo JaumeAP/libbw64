@@ -10,7 +10,6 @@ This version fixes a number of buffer overruns, integer overflows, and uses of u
 - new CMake option `BW64_PACKAGE_AND_INSTALL`
 - `AxmlChunk::data()`; this allows access to the internal string, avoiding a copy when reading
 - `Bw64Writer::close()`; this should be called before destruction to properly catch exceptions
-- IEEE float32 samples (`WAVE_FORMAT_IEEE_FLOAT`, and `WAVE_FORMAT_EXTENSIBLE` with subFormat 3): `FormatInfoChunk::isFloat()`, `Bw64Reader::isFloat()`, `Bw64Writer::isFloat()`, a `formatTag` argument on `Bw64Writer` and `writeFile` (3 writes float32), and `utils::decodeFloat32Samples()` / `utils::encodeFloat32Samples()`; `read()` and `write()` copy the values with no scaling and no clipping
 - `Bw64Reader::unknownChunk()`, `UnknownChunk::data()` and an `UnknownChunk` constructor taking the payload; this allows reading and writing chunks the library does not interpret, such as `bext` or vendor chunks
 
 ### Changed

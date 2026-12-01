@@ -66,11 +66,10 @@ namespace bw64 {
       }
     }
 
-    if (formatTag == 1 || formatTag == 3) {
+    if (formatTag == 1) {
       if (cbSize != 0) {
         throw std::runtime_error(
-            "WAVE_FORMAT_PCM and WAVE_FORMAT_IEEE_FLOAT fmt chunk should not "
-            "have extra data");
+            "WAVE_FORMAT_PCM fmt chunk should not have extra data");
       }
     } else if (formatTag == 0xfffe) {
       if (cbSize != 22) {
@@ -83,7 +82,7 @@ namespace bw64 {
 
       extraData = parseExtraData(stream);
 
-      if (extraData->subFormat() != 1 && extraData->subFormat() != 3) {
+      if (extraData->subFormat() != 1) {
         throw std::runtime_error("subformat unsupported");
       }
     } else {
