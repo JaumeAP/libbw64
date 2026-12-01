@@ -40,6 +40,8 @@ namespace bw64 {
    * @param bitDepth target bitdepth of the new file
    * @param chnaChunk Channel allocation chunk to include, if any
    * @param axmlChunk AXML chunk to include, if any
+   * @param formatTag 1 for integer PCM (default), 3 for IEEE float, which needs
+   * a bitDepth of 32
    *
    * @returns `unique_ptr` to a Bw64Writer instance that is ready to write
    * samples.
@@ -49,7 +51,7 @@ namespace bw64 {
       const std::string& filename, uint16_t channels = 1u,
       uint32_t sampleRate = 48000u, uint16_t bitDepth = 24u,
       std::shared_ptr<ChnaChunk> chnaChunk = nullptr,
-      std::shared_ptr<AxmlChunk> axmlChunk = nullptr) {
+      std::shared_ptr<AxmlChunk> axmlChunk = nullptr, uint16_t formatTag = 1u) {
     std::vector<std::shared_ptr<Chunk>> additionalChunks;
     if (chnaChunk) {
       additionalChunks.push_back(chnaChunk);
@@ -57,8 +59,9 @@ namespace bw64 {
     if (axmlChunk) {
       additionalChunks.push_back(axmlChunk);
     }
-    return std::unique_ptr<Bw64Writer>(new Bw64Writer(
-        filename.c_str(), channels, sampleRate, bitDepth, additionalChunks));
+    return std::unique_ptr<Bw64Writer>(
+        new Bw64Writer(filename.c_str(), channels, sampleRate, bitDepth,
+                       additionalChunks, formatTag));
   }
 
 }  // namespace bw64

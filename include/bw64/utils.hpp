@@ -5,6 +5,7 @@
  */
 #pragma once
 #include <cmath>
+#include <cstring>
 #include <sstream>
 #include <stdexcept>
 #include <limits>
@@ -200,6 +201,37 @@ namespace bw64 {
         std::stringstream errorString;
         errorString << "unsupported number of bits: " << bitsPerSample;
         throw std::runtime_error(errorString.str());
+      }
+    }
+
+    /// @brief Decode IEEE float32 samples (WAVE_FORMAT_IEEE_FLOAT) from char
+    /// array
+    ///
+    /// The bytes are copied as they are: no scaling and no clipping, so values
+    /// outside [-1,+1] are kept.
+    template <typename T, typename std::enable_if<
+                              std::is_floating_point<T>::value, int>::type = 0>
+    void decodeFloat32Samples(const char* inBuffer, T* outBuffer,
+                              uint64_t numberOfSamples) {
+      static_assert(sizeof(float) == 4, "float must be 32 bits");
+      for (uint64_t i = 0; i < numberOfSamples; ++i) {
+        float value;
+        std::memcpy(&value, inBuffer + i * 4, 4);
+        outBuffer[i] = static_cast<T>(value);
+      }
+    }
+
+    /// @brief Encode samples from float array to IEEE float32 in char array
+    ///
+    /// No scaling and no clipping: values outside [-1,+1] are kept.
+    template <typename T, typename std::enable_if<
+                              std::is_floating_point<T>::value, int>::type = 0>
+    void encodeFloat32Samples(const T* inBuffer, char* outBuffer,
+                              uint64_t numberOfSamples) {
+      static_assert(sizeof(float) == 4, "float must be 32 bits");
+      for (uint64_t i = 0; i < numberOfSamples; ++i) {
+        const float value = static_cast<float>(inBuffer[i]);
+        std::memcpy(outBuffer + i * 4, &value, 4);
       }
     }
 
