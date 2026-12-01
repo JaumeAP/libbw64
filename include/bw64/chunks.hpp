@@ -123,8 +123,7 @@ namespace bw64 {
      * @param sampleRate sample rate of the audio data
      * @param bitDepth bit depth used in file
      * @param extraData custom ExtraData (optional, nullptr if not custom)
-     * @param formatTag format tag, defaults to PCM (1); 3 is IEEE float, which
-     * needs a bitDepth of 32
+     * @param formatTag format tag, defaults to PCM
      */
     FormatInfoChunk(uint16_t channels, uint32_t sampleRate, uint32_t bitDepth,
                     std::shared_ptr<ExtraData> extraData = nullptr,
@@ -148,11 +147,6 @@ namespace bw64 {
         errorString << "bitDepth not supported: " << bitsPerSample_;
         throw std::runtime_error(errorString.str());
       }
-      if (isFloat() && bitsPerSample_ != 32u) {
-        std::stringstream errorString;
-        errorString << "IEEE float format needs 32 bits, not " << bitsPerSample_;
-        throw std::runtime_error(errorString.str());
-      }
       if (static_cast<int32_t>(channels) * bitDepth / 8 > 0xffff) {
         throw std::runtime_error(
             "channelCount and bitsPerSample would overflow blockAlignment");
@@ -169,12 +163,6 @@ namespace bw64 {
 
     /// @brief FormatTag getter
     uint16_t formatTag() const { return formatTag_; }
-    /// @brief True if the samples are IEEE float (formatTag 3, or
-    /// WAVE_FORMAT_EXTENSIBLE with subFormat 3), false if they are integer PCM
-    bool isFloat() const {
-      return formatTag_ == 3u || (formatTag_ == 0xfffeu && extraData_ &&
-                                  extraData_->subFormat() == 3u);
-    }
     /// @brief ChannelCount getter
     uint16_t channelCount() const { return channelCount_; }
     /// @brief SampleRate getter
