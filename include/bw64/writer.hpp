@@ -49,7 +49,8 @@ namespace bw64 {
      */
     Bw64Writer(const char* filename, uint16_t channels, uint32_t sampleRate,
                uint16_t bitDepth,
-               std::vector<std::shared_ptr<Chunk>> additionalChunks) {
+               std::vector<std::shared_ptr<Chunk>> additionalChunks,
+               uint16_t formatTag = 1) {
       fileStream_.open(filename, std::fstream::out | std::fstream::binary);
       if (!fileStream_.is_open()) {
         std::stringstream errorString;
@@ -59,8 +60,13 @@ namespace bw64 {
       writeRiffHeader();
       // 28 byte ds64 header + 12 byte entry for axml
       writeChunkPlaceholder(utils::fourCC("JUNK"), 40u);
-      auto formatChunk =
-          std::make_shared<FormatInfoChunk>(channels, sampleRate, bitDepth);
+      if (formatTag != 1 && formatTag != 3) {
+        std::stringstream errorString;
+        errorString << "format unsupported for writing: " << formatTag;
+        throw std::runtime_error(errorString.str());
+      }
+      auto formatChunk = std::make_shared<FormatInfoChunk>(
+          channels, sampleRate, bitDepth, nullptr, formatTag);
       writeChunk(formatChunk);
 
       for (auto chunk : additionalChunks) {
@@ -110,6 +116,8 @@ namespace bw64 {
 
     /// @brief Get format tag
     uint16_t formatTag() const { return formatChunk()->formatTag(); };
+    /// @brief True if the samples are written as IEEE float32
+    bool isFloat() const { return formatChunk()->isFloat(); }
     /// @brief Get number of channels
     uint16_t channels() const { return formatChunk()->channelCount(); };
     /// @brief Get sample rate
@@ -331,9 +339,14 @@ namespace bw64 {
     uint64_t write(T* inBuffer, uint64_t frames) {
       uint64_t bytesWritten = frames * formatChunk()->blockAlignment();
       rawDataBuffer_.resize(bytesWritten);
-      utils::encodePcmSamples(inBuffer, &rawDataBuffer_[0],
-                              frames * formatChunk()->channelCount(),
-                              formatChunk()->bitsPerSample());
+      if (formatChunk()->isFloat()) {
+        utils::encodeFloat32Samples(inBuffer, &rawDataBuffer_[0],
+                                    frames * formatChunk()->channelCount());
+      } else {
+        utils::encodePcmSamples(inBuffer, &rawDataBuffer_[0],
+                                frames * formatChunk()->channelCount(),
+                                formatChunk()->bitsPerSample());
+      }
       fileStream_.write(&rawDataBuffer_[0], bytesWritten);
       dataChunk()->setSize(dataChunk()->size() + bytesWritten);
       chunkHeader(utils::fourCC("data")).size = dataChunk()->size();
