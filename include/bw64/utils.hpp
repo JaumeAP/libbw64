@@ -146,7 +146,10 @@ namespace bw64 {
       IntT value = 0;
       for (size_t i = 0; i < (bytes - 1); i++)
         value |= (static_cast<IntT>(buffer[i]) & 0xff) << (i * 8);
-      value |= static_cast<IntT>(buffer[bytes - 1]) << ((bytes - 1) * 8);
+      // Shift the unsigned value: left-shifting a negative signed value is undefined behaviour. The conversion back
+      // keeps the sign bit, which is what the sign extension needs.
+      using UIntT = typename std::make_unsigned<IntT>::type;
+      value |= static_cast<IntT>(static_cast<UIntT>(static_cast<UIntT>(buffer[bytes - 1]) << ((bytes - 1) * 8)));
 
       constexpr T scale_inv = T{1} / scaleFactor<T, bits>();
 
