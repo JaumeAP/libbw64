@@ -198,6 +198,45 @@ std::string RiffProblem(std::string const& iPath)
     return "";
 }
 
+// What is wrong with the bext chunk of the file at iPath (EBU Tech 3285), or "": exactly one, before data, of 602 bytes (no
+// coding history), every field zero except Version (bytes 346, 347), which is 1. The chunks before the data are small, so
+// their 32-bit sizes are walked in the first 64 KiB.
+std::string BextProblem(std::string const& iPath)
+{
+    std::ifstream file(iPath, std::ios::binary);
+    std::vector<unsigned char> h(65536);
+    file.read(reinterpret_cast<char*>(h.data()), static_cast<std::streamsize>(h.size()));
+    h.resize(static_cast<std::size_t>(file.gcount()));
+    std::size_t at = 12;
+    int found = 0;
+    while (at + 8 <= h.size())
+    {
+        std::string const id(reinterpret_cast<char*>(&h[at]), 4);
+        uint64_t const size = Le(&h[at + 4], 4);
+        if (id == "data")
+        {
+            return found == 1 ? std::string() : "bext is " + std::to_string(found) + " times before data";
+        }
+        if (id == "bext")
+        {
+            ++found;
+            if (size != 602 || at + 8 + 602 > h.size())
+            {
+                return "bext is " + std::to_string(size) + " bytes, not 602";
+            }
+            for (std::size_t k = 0; k < 602; ++k)
+            {
+                if (h[at + 8 + k] != (k == 346 ? 1 : 0))
+                {
+                    return "bext byte " + std::to_string(k) + " is " + std::to_string(h[at + 8 + k]);
+                }
+            }
+        }
+        at += static_cast<std::size_t>(8 + size + (size & 1u));
+    }
+    return "no data chunk in the first 64 KiB";
+}
+
 bool StartOk(uint64_t iBytes)
 {
     if (!Enabled())
@@ -231,9 +270,19 @@ TEST_CASE("AudioFileBig: Bw64 container, data above 4 GiB: ds64, exact counts, s
     CHECK((writer->close(error)));
     INFO(error);
     CHECK(Ds64Problem(path, frames) == "");
+    {
+        // Broadcast Wave above 4 GiB: BW64 + ds64 + bext.
+        std::string const bextProblem = BextProblem(path);
+        INFO(bextProblem);
+        CHECK(bextProblem == "");
+    }
     auto reader = Reader::open(path, error);
     INFO(error);
     REQUIRE(reader != nullptr);
+    {
+        std::vector<char> bext;
+        CHECK((reader->chunk(chunkId("bext"), bext) && bext.size() == 602 && bext[346] == 1));
+    }
     CHECK(reader->frameCount() == frames);
     CHECK(reader->declaredFrameCount() == frames);
     CHECK(reader->channelCount() == kChannels);
@@ -284,6 +333,7 @@ TEST_CASE("AudioFileBig: the file id of small files, per container (not gated: s
         std::string const id = FileId(path);
         WARN((container == Writer::Container::Bw64 ? "Bw64" : "Wave") << " container, small file: file id " << id);
         CHECK((id == "RIFF" || id == "BW64" || id == "RF64"));
+        CHECK(BextProblem(path) == "");
         if (container == Writer::Container::Wave)
         {
             CHECK(id == "RIFF");
@@ -331,6 +381,7 @@ TEST_CASE("AudioFileBig: Wave container, data above 4 GiB: a clean refusal or a 
     std::string const header = Ds64Problem(path, frames);
     WARN("Wave container above 4 GiB: written as a 64-bit file: " << (header.empty() ? "valid ds64 header" : header));
     CHECK(header == "");
+    CHECK(BextProblem(path) == "");
     auto reader = Reader::open(path, error);
     INFO(error);
     REQUIRE(reader != nullptr);
@@ -360,6 +411,7 @@ TEST_CASE("AudioFileBig: Wave container, data just below 4 GiB: a plain RIFF fil
     INFO(error);
     CHECK(FileSize(path) < k4GiB);
     CHECK(RiffProblem(path) == "");
+    CHECK(BextProblem(path) == "");
     auto reader = Reader::open(path, error);
     INFO(error);
     REQUIRE(reader != nullptr);

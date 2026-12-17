@@ -302,8 +302,11 @@ std::unique_ptr<Writer> Writer::create(std::string const& path,
   writer->file_.reset(new File());
   writer->file_->container = container;
   try {
-    // A plain WAVE file gets the 4-byte chna of no entries in place of the reserved chna space.
+    // The bext chunk of a Broadcast Wave file goes first (libbw64 writes it after fmt, before the data); a plain WAVE
+    // file then gets the 4-byte chna of no entries in place of the reserved chna space.
     std::vector<std::shared_ptr<bw64::Chunk>> before;
+    before.push_back(std::make_shared<bw64::UnknownChunk>(
+        swapId(chunkId("bext")), detail::defaultBext()));
     if (container == Container::Wave) {
       before.push_back(std::make_shared<bw64::ChnaChunk>());
     }
@@ -363,6 +366,12 @@ bool Writer::setChunk(uint32_t id, std::vector<char> const& body,
             std::string({static_cast<char>(id >> 24), static_cast<char>(id >> 16),
                          static_cast<char>(id >> 8), static_cast<char>(id)}) +
             "' belongs to the container: the libbw64 backend does not set it";
+    return false;
+  }
+  if (id == chunkId("bext")) {
+    error =
+        "the bext chunk is written by the layer (all fields zero) and cannot "
+        "be set";
     return false;
   }
   if (id == chunkId("chna") && file_->container == Container::Wave) {
