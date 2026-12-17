@@ -4,6 +4,12 @@
 set_and_check(@PROJECT_NAME@_INCLUDE_DIRS "${PACKAGE_PREFIX_DIR}/@INSTALL_INCLUDE_DIR@")
 # set_and_check(@PROJECT_NAME@_LIBRARY_DIRS "${PACKAGE_PREFIX_DIR}/@INSTALL_LIB_DIR@")
 
+# The compiled audio file layer: bw64_AUDIO_FILE is ON when this install holds the target bw64_audio, and
+# bw64_AUDIO_BACKEND is the backend it was built with (AUDIOTOOLBOX or LIBBW64; empty when there is no layer).
+# bw64_audio links AudioToolbox and CoreFoundation for AUDIOTOOLBOX only. The header-only target bw64 is always there.
+set(bw64_AUDIO_FILE "@BW64_AUDIO_FILE@")
+set(bw64_AUDIO_BACKEND "@BW64_AUDIO_BACKEND_CHOSEN@")
+
 include("${CMAKE_CURRENT_LIST_DIR}/bw64Targets.cmake")
 
 check_required_components(bw64)

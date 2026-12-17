@@ -22,6 +22,26 @@ else()
 endif()
 
 ############################################################
+# optional compiled audio file layer (include/bw64/audio_file.hpp)
+############################################################
+if(BW64_AUDIO_FILE)
+  if(BW64_AUDIO_BACKEND_CHOSEN STREQUAL "AUDIOTOOLBOX")
+    set(_bw64_audio_backend_source audio_file_audiotoolbox.cpp)
+  else()
+    set(_bw64_audio_backend_source audio_file_libbw64.cpp)
+  endif()
+  add_library(bw64_audio STATIC audio_file.cpp ${_bw64_audio_backend_source})
+  # Same include root as bw64 (and so the include/bw64 headers) for the build and the installed tree.
+  target_link_libraries(bw64_audio PUBLIC bw64)
+  if(BW64_AUDIO_BACKEND_CHOSEN STREQUAL "AUDIOTOOLBOX")
+    target_link_libraries(bw64_audio PUBLIC "-framework AudioToolbox" "-framework CoreFoundation")
+  endif()
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(bw64_audio PRIVATE -Wall -Wextra)
+  endif()
+endif()
+
+############################################################
 # export package
 ############################################################
 if(BW64_PACKAGE_AND_INSTALL)
@@ -43,8 +63,14 @@ if(BW64_PACKAGE_AND_INSTALL)
   ############################################################
   # install bw64 library
   ############################################################
+  # audio_file.hpp is installed only with the compiled layer it declares.
+  set(_bw64_header_exclude)
+  if(NOT BW64_AUDIO_FILE)
+    set(_bw64_header_exclude PATTERN "audio_file.hpp" EXCLUDE)
+  endif()
   install(DIRECTORY ${PROJECT_SOURCE_DIR}/include/bw64
           DESTINATION ${INSTALL_INCLUDE_DIR}
+          ${_bw64_header_exclude}
   )
   install(FILES ${PROJECT_BINARY_DIR}/version.hpp
           DESTINATION ${INSTALL_INCLUDE_DIR}/bw64
@@ -54,7 +80,11 @@ if(BW64_PACKAGE_AND_INSTALL)
     ${PROJECT_BINARY_DIR}/bw64ConfigVersion.cmake
     DESTINATION ${INSTALL_CMAKE_DIR}
   )
-  install(TARGETS bw64
+  set(_bw64_install_targets bw64)
+  if(BW64_AUDIO_FILE)
+    list(APPEND _bw64_install_targets bw64_audio)
+  endif()
+  install(TARGETS ${_bw64_install_targets}
     EXPORT bw64Targets
     LIBRARY DESTINATION "${INSTALL_LIB_DIR}"
     RUNTIME DESTINATION "${INSTALL_LIB_DIR}"

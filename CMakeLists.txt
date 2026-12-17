@@ -34,6 +34,12 @@ include(FeatureSummary)
 option(BW64_EXAMPLES "Build examples" ${IS_ROOT_PROJECT})
 option(BW64_UNIT_TESTS "Build units tests" ${IS_ROOT_PROJECT})
 option(BW64_PACKAGE_AND_INSTALL "Package and install libbw64" ${IS_ROOT_PROJECT})
+# The optional compiled audio file layer (include/bw64/audio_file.hpp). Off by default: the library stays header-only.
+option(BW64_AUDIO_FILE "Build the compiled audio file layer (bw64_audio)" OFF)
+# Which code reads and writes the files in that layer: AUTO is AudioToolbox on Apple when the framework is found, the code
+# of libbw64 otherwise. AUDIOTOOLBOX and LIBBW64 are errors at configure time when they cannot be had.
+set(BW64_AUDIO_BACKEND AUTO CACHE STRING "Backend of the audio file layer: AUTO, AUDIOTOOLBOX or LIBBW64")
+set_property(CACHE BW64_AUDIO_BACKEND PROPERTY STRINGS AUTO AUDIOTOOLBOX LIBBW64)
 set(INSTALL_LIB_DIR lib CACHE PATH "Installation directory for libraries")
 set(INSTALL_BIN_DIR bin CACHE PATH "Installation directory for executables")
 set(INSTALL_INCLUDE_DIR include CACHE PATH "Installation directory for header files")
@@ -49,6 +55,39 @@ endif()
 configure_file(
   "${CMAKE_CURRENT_SOURCE_DIR}/config/version.hpp.in"
   "${CMAKE_CURRENT_BINARY_DIR}/version.hpp")
+
+############################################################
+# choose the backend of the audio file layer
+############################################################
+set(BW64_AUDIO_BACKEND_CHOSEN "")
+if(BW64_AUDIO_FILE)
+  if(NOT BW64_AUDIO_BACKEND MATCHES "^(AUTO|AUDIOTOOLBOX|LIBBW64)$")
+    message(FATAL_ERROR "BW64_AUDIO_BACKEND is '${BW64_AUDIO_BACKEND}': it must be AUTO, AUDIOTOOLBOX or LIBBW64")
+  endif()
+  set(_bw64_have_audiotoolbox FALSE)
+  if(APPLE)
+    find_library(BW64_AUDIOTOOLBOX_FRAMEWORK AudioToolbox)
+    find_library(BW64_COREFOUNDATION_FRAMEWORK CoreFoundation)
+    if(BW64_AUDIOTOOLBOX_FRAMEWORK AND BW64_COREFOUNDATION_FRAMEWORK)
+      set(_bw64_have_audiotoolbox TRUE)
+    endif()
+  endif()
+  if(BW64_AUDIO_BACKEND STREQUAL "AUTO")
+    if(_bw64_have_audiotoolbox)
+      set(BW64_AUDIO_BACKEND_CHOSEN AUDIOTOOLBOX)
+    else()
+      set(BW64_AUDIO_BACKEND_CHOSEN LIBBW64)
+    endif()
+  elseif(BW64_AUDIO_BACKEND STREQUAL "AUDIOTOOLBOX")
+    if(NOT _bw64_have_audiotoolbox)
+      message(FATAL_ERROR "BW64_AUDIO_BACKEND=AUDIOTOOLBOX: the AudioToolbox and CoreFoundation frameworks are not available (not an Apple platform, or not found)")
+    endif()
+    set(BW64_AUDIO_BACKEND_CHOSEN AUDIOTOOLBOX)
+  else()
+    set(BW64_AUDIO_BACKEND_CHOSEN LIBBW64)
+  endif()
+  message(STATUS "libbw64 audio file layer: backend ${BW64_AUDIO_BACKEND_CHOSEN} (BW64_AUDIO_BACKEND=${BW64_AUDIO_BACKEND})")
+endif()
 
 ############################################################
 # add targets
@@ -70,6 +109,7 @@ endif()
 add_feature_info(BW64_EXAMPLES ${BW64_EXAMPLES} "Build examples")
 add_feature_info(BW64_UNIT_TESTS ${BW64_UNIT_TESTS} "Build units tests")
 add_feature_info(BW64_PACKAGE_AND_INSTALL ${BW64_PACKAGE_AND_INSTALL} "Package and install libbw64")
+add_feature_info(BW64_AUDIO_FILE ${BW64_AUDIO_FILE} "Build the compiled audio file layer (backend ${BW64_AUDIO_BACKEND_CHOSEN})")
 feature_summary(WHAT ALL)
 
 #########################################################
