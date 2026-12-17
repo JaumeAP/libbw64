@@ -267,6 +267,16 @@ std::unique_ptr<Writer> Writer::create(std::string const& path,
     error = path + ": cannot be created (" + statusText(status) + ")";
     return nullptr;
   }
+  // The bext chunk of a Broadcast Wave file: AudioToolbox writes a user chunk before the data, in the order it is set.
+  std::vector<char> const bext = detail::defaultBext();
+  OSStatus const bextStatus = AudioFileSetUserData(
+      writer->file_->id, chunkId("bext"), 0, static_cast<UInt32>(bext.size()),
+      bext.data());
+  if (bextStatus != noErr) {
+    error = path + ": the bext chunk cannot be written (" +
+            statusText(bextStatus) + ")";
+    return nullptr;
+  }
   writer->channels_ = channels;
   writer->bitDepth_ = bitDepth;
   return writer;
@@ -304,6 +314,12 @@ bool Writer::setChunk(uint32_t id, std::vector<char> const& body,
                       std::string& error) {
   if (file_ == nullptr || file_->id == nullptr) {
     error = "the audio file is closed";
+    return false;
+  }
+  if (id == chunkId("bext")) {
+    error =
+        "the bext chunk is written by the layer (all fields zero) and cannot "
+        "be set";
     return false;
   }
   OSStatus const status = AudioFileSetUserData(

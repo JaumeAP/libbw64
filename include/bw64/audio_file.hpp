@@ -14,6 +14,14 @@
 /// AudioToolbox and CoreFoundation only for AUDIOTOOLBOX. A caller calls the same interface whichever backend was built:
 /// backendName() says which.
 ///
+/// BROADCAST WAVE: every file the Writer writes is a Broadcast Wave file (EBU Tech 3285): it always holds a bext chunk of
+/// 602 bytes (Description 256, Originator 32, OriginatorReference 32, OriginationDate 10, OriginationTime 8,
+/// TimeReferenceLow 4, TimeReferenceHigh 4, Version 2, UMID 64, five 16-bit loudness fields 10, Reserved 180) and no
+/// coding history, written before the data chunk. Every field is zero except Version, which is 1 (UMID present, loudness
+/// fields not defined), so the output is deterministic. The caller cannot set or replace it: setChunk refuses the id
+/// 'bext' with an error. Above 4 GiB the file is a BW64 file (ITU-R BS.2088) with ds64, bext included; below it is a RIFF
+/// file with bext. The Reader accepts any WAV, with or without bext, and chunk(chunkId("bext"), body) returns it.
+///
 /// What the two backends do alike: the samples of the data chunk, bit exact; the declaredFrameCount() of a file cut short;
 /// a refusal of float, A-law and every other format that is not integer PCM; the chunks by id.
 ///

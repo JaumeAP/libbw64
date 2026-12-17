@@ -129,6 +129,15 @@ find_package(bw64 REQUIRED)
 target_link_libraries(example PRIVATE bw64_audio)
 ```
 
+Every file `Writer` writes is a Broadcast Wave file (EBU Tech 3285): it holds
+a `bext` chunk of 602 bytes before the data, with every field zero except
+`Version`, which is 1, and no coding history. Below 4 GiB the file is RIFF
+(`RIFF`, `fmt `, `bext`, ..., `data`); above it the file is BW64 with `ds64`
+(ITU-R BS.2088) and the same `bext`, so the writer does not need to know the
+final size. `Writer::setChunk` refuses the id `bext`. `Reader` reads any WAV,
+BW64 or RF64 file, with or without `bext`, and returns the chunk with
+`chunk(chunkId("bext"), body)`.
+
 `bw64::audio::backendName()` returns the backend a build uses. What each
 backend accepts and refuses is documented at the top of `audio_file.hpp`.
 

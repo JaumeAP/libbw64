@@ -9,6 +9,7 @@ This version fixes a number of buffer overruns, integer overflows, and uses of u
 - library can now easier be used as a CMake subproject
 - new CMake option `BW64_PACKAGE_AND_INSTALL`
 - optional compiled audio file layer `bw64_audio` (`bw64/audio_file.hpp`, CMake options `BW64_AUDIO_FILE`, default `OFF`, and `BW64_AUDIO_BACKEND`: `AUTO`, `AUDIOTOOLBOX` or `LIBBW64`); the header-only library is unchanged when it is off
+- the writer of the audio file layer always writes a Broadcast Wave `bext` chunk (EBU Tech 3285: 602 bytes, all fields zero, Version 1, no coding history) before the data, in both backends and above 4 GiB (BW64 with `ds64`); `setChunk` refuses `bext`
 - `AxmlChunk::data()`; this allows access to the internal string, avoiding a copy when reading
 - `Bw64Writer::close()`; this should be called before destruction to properly catch exceptions
 - `Bw64Reader::unknownChunk()`, `UnknownChunk::data()` and an `UnknownChunk` constructor taking the payload; this allows reading and writing chunks the library does not interpret, such as `bext` or vendor chunks
