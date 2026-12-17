@@ -31,6 +31,7 @@ started.
 ## Installation
 
 ### macOS
+
 On macOS you can use homebrew to install the library. You just have to add the
 EBU NGA homebrew tap and can then use the usual install command.
 
@@ -40,6 +41,7 @@ brew install libbw64
 ```
 
 ### Manual installation
+
 To manually install the library you have to clone the git repository and then
 use the CMake (version 3.5 or later) build system to build and install it.
 
@@ -60,6 +62,7 @@ directory to your project and make sure to add the `bw64` folder to your
 `PATH`, that the header files can be found by the compiler.
 
 ## CMake
+
 As the library uses CMake as a build system it is really easy to set up and use
 if your project does too. Assuming you have installed the library, the following
 code shows a complete CMake example to compile a program which uses the
@@ -99,6 +102,35 @@ If `libbw64` is used as a CMake subproject the default values of the options
 - `BW64_PACKAGE_AND_INSTALL`
 
 are automatically set to `FALSE`.
+
+### Optional compiled audio file layer
+
+The library is header-only unless the CMake option `BW64_AUDIO_FILE` is `ON`
+(default `OFF`). It then also builds the static library `bw64_audio`
+(`#include <bw64/audio_file.hpp>`, namespace `bw64::audio`): `Reader` and
+`Writer` read and write the audio of WAV, BW64 and RF64 files as
+left-justified `int32_t` samples (integer PCM of 16, 24 and 32 bits) and the
+other chunks (`chna`, `axml`, ...) as bytes. The same interface is available
+whichever code does the file work; the cache option `BW64_AUDIO_BACKEND`
+chooses it at configure time:
+
+- `AUTO` (default): Apple AudioToolbox on Apple platforms when the frameworks
+  are found, the code of libbw64 otherwise.
+- `AUDIOTOOLBOX`: Apple AudioToolbox; a configure error when it is not
+  available.
+- `LIBBW64`: the code of this library.
+
+Only the chosen backend is compiled. The installed `bw64Config.cmake` sets
+`bw64_AUDIO_FILE` and `bw64_AUDIO_BACKEND`, and `bw64_audio` links
+`AudioToolbox` and `CoreFoundation` only for `AUDIOTOOLBOX`:
+
+```cmake
+find_package(bw64 REQUIRED)
+target_link_libraries(example PRIVATE bw64_audio)
+```
+
+`bw64::audio::backendName()` returns the backend a build uses. What each
+backend accepts and refuses is documented at the top of `audio_file.hpp`.
 
 ## Basic usage
 
