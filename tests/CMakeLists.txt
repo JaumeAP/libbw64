@@ -42,4 +42,13 @@ if(BW64_AUDIO_FILE)
   if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(audio_file_tests PRIVATE -Wall -Wextra)
   endif()
+
+  # Files around the 4 GiB limit of RIFF: real files of about 4.3 GB, written only when BW64_AUDIO_BIG is set in the
+  # environment (the default run skips and passes).
+  add_bw64_test(audio_file_big_tests)
+  target_link_libraries(audio_file_big_tests PRIVATE bw64_audio)
+  target_compile_definitions(audio_file_big_tests PRIVATE BW64_AUDIO_TEST_SCRATCH="${BW64_AUDIO_TEST_SCRATCH}")
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(audio_file_big_tests PRIVATE -Wall -Wextra)
+  endif()
 endif()
