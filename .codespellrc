@@ -1,0 +1,3 @@
+[codespell]
+# FromS is the name of a type alias in utils.hpp (std::make_signed of From), not a misspelling of "forms".
+ignore-words-list = froms

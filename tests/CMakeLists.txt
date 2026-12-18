@@ -28,27 +28,28 @@ add_bw64_test(file_tests)
 
 # The compiled audio file layer, whichever backend BW64_AUDIO_BACKEND chose: the same test for both.
 if(BW64_AUDIO_FILE)
-  add_bw64_test(audio_file_tests)
-  target_link_libraries(audio_file_tests PRIVATE bw64_audio)
-  # The files the test writes: a folder of the build tree, made at configure time.
+  # The files the tests write: a folder of the build tree, made at configure time.
   set(BW64_AUDIO_TEST_SCRATCH "${CMAKE_BINARY_DIR}/audio_test_scratch")
   file(MAKE_DIRECTORY "${BW64_AUDIO_TEST_SCRATCH}")
-  target_compile_definitions(audio_file_tests PRIVATE BW64_AUDIO_TEST_SCRATCH="${BW64_AUDIO_TEST_SCRATCH}")
+  function(add_bw64_audio_test name)
+    add_bw64_test(${name})
+    target_link_libraries(${name} PRIVATE bw64_audio)
+    target_compile_definitions(${name} PRIVATE BW64_AUDIO_TEST_SCRATCH="${BW64_AUDIO_TEST_SCRATCH}")
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+      target_compile_options(${name} PRIVATE -Wall -Wextra)
+    endif()
+  endfunction()
+
+  add_bw64_audio_test(audio_file_tests)
   if(BW64_AUDIO_BACKEND_CHOSEN STREQUAL "AUDIOTOOLBOX")
     target_compile_definitions(audio_file_tests PRIVATE BW64_AUDIO_EXPECTED_BACKEND="AudioToolbox")
   else()
     target_compile_definitions(audio_file_tests PRIVATE BW64_AUDIO_EXPECTED_BACKEND="libbw64")
   endif()
-  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(audio_file_tests PRIVATE -Wall -Wextra)
-  endif()
+
+  add_bw64_audio_test(audio_file_bext_tests)
 
   # Files around the 4 GiB limit of RIFF: real files of about 4.3 GB, written only when BW64_AUDIO_BIG is set in the
   # environment (the default run skips and passes).
-  add_bw64_test(audio_file_big_tests)
-  target_link_libraries(audio_file_big_tests PRIVATE bw64_audio)
-  target_compile_definitions(audio_file_big_tests PRIVATE BW64_AUDIO_TEST_SCRATCH="${BW64_AUDIO_TEST_SCRATCH}")
-  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(audio_file_big_tests PRIVATE -Wall -Wextra)
-  endif()
+  add_bw64_audio_test(audio_file_big_tests)
 endif()

@@ -100,13 +100,15 @@ If `libbw64` is used as a CMake subproject the default values of the options
 - `BW64_UNIT_TESTS`
 - `BW64_EXAMPLES`
 - `BW64_PACKAGE_AND_INSTALL`
+- `BW64_AUDIO_FILE`
 
 are automatically set to `FALSE`.
 
 ### Optional compiled audio file layer
 
 The library is header-only unless the CMake option `BW64_AUDIO_FILE` is `ON`
-(default `OFF`). It then also builds the static library `bw64_audio`
+(default `ON` when libbw64 is the top-level project, except on Windows; `OFF`
+when it is used as a subproject). It then also builds the static library `bw64_audio`
 (`#include <bw64/audio_file.hpp>`, namespace `bw64::audio`): `Reader` and
 `Writer` read and write the audio of WAV, BW64 and RF64 files as
 left-justified `int32_t` samples (integer PCM of 16, 24 and 32 bits) and the
