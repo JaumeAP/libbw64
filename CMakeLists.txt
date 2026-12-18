@@ -10,6 +10,7 @@ include_directories(include)
 # init project
 ############################################################
 project(libbw64 VERSION 0.10.0)
+include(cmake/BuildStandard.cmake)
 
 if(${PROJECT_SOURCE_DIR} STREQUAL ${CMAKE_SOURCE_DIR})
   set(IS_ROOT_PROJECT TRUE)
