@@ -131,7 +131,7 @@ namespace bw64 {
       formatTag_ = formatTag;
       channelCount_ = channels;
       sampleRate_ = sampleRate;
-      bitsPerSample_ = bitDepth;
+      bitsPerSample_ = static_cast<uint16_t>(bitDepth);
       extraData_ = extraData;
 
       // validation
@@ -147,7 +147,7 @@ namespace bw64 {
         errorString << "bitDepth not supported: " << bitsPerSample_;
         throw std::runtime_error(errorString.str());
       }
-      if (static_cast<int32_t>(channels) * bitDepth / 8 > 0xffff) {
+      if (static_cast<uint32_t>(channels) * bitDepth / 8 > 0xffff) {
         throw std::runtime_error(
             "channelCount and bitsPerSample would overflow blockAlignment");
       }
@@ -304,7 +304,7 @@ namespace bw64 {
         throw std::runtime_error("packRef is too long ");
       }
 
-      // init arrays with whitspaces
+      // init arrays with whitespaces
       std::memset(uid_, ' ', 12);
       std::memset(trackRef_, ' ', 14);
       std::memset(packRef_, ' ', 11);
@@ -374,9 +374,9 @@ namespace bw64 {
    */
   class ChnaChunk : public Chunk {
    public:
-    ChnaChunk(){};
-    ChnaChunk(std::initializer_list<AudioId> audioIds) : audioIds_(audioIds){};
-    ChnaChunk(std::vector<AudioId> audioIds) : audioIds_(audioIds){};
+    ChnaChunk() {};
+    ChnaChunk(std::initializer_list<AudioId> audioIds) : audioIds_(audioIds) {};
+    ChnaChunk(std::vector<AudioId> audioIds) : audioIds_(audioIds) {};
 
     uint32_t id() const override { return utils::fourCC("chna"); }
     uint64_t size() const override {

@@ -24,7 +24,7 @@ namespace bw64 {
    *
    * This is a
    * [RAII](https://en.wikipedia.org/wiki/Resource_acquisition_is_initialization)
-   * class, meaning that the file will be openend and initialized (parse header,
+   * class, meaning that the file will be opened and initialized (parse header,
    * format etc.) on construction, and closed on destruction.
    */
   class Bw64Reader {
@@ -168,8 +168,8 @@ namespace bw64 {
     /**
      * @brief Get 'data' chunk
      *
-     * @warning This method usually should not be called, as the acces to the
-     * DataChunk is handled seperately by the Bw64Reader class .
+     * @warning This method usually should not be called, as the access to the
+     * DataChunk is handled separately by the Bw64Reader class .
      *
      * @returns `std::shared_ptr` to DataChunk if present and otherwise
      * a nullptr.
@@ -239,7 +239,7 @@ namespace bw64 {
       // where to seek relative to according to way
       int64_t startFrame = 0;
       if (way == std::ios::cur) {
-        startFrame = tell();
+        startFrame = static_cast<int64_t>(tell());
       } else if (way == std::ios::beg) {
         startFrame = 0;
       } else if (way == std::ios::end) {
@@ -255,7 +255,8 @@ namespace bw64 {
 
       // the position in the file of the frame
       const int64_t dataStartPos =
-          getChunkHeader(utils::fourCC("data")).position + 8;
+          static_cast<int64_t>(getChunkHeader(utils::fourCC("data")).position) +
+          8;
       const int64_t framePos =
           dataStartPos + frame * static_cast<int64_t>(blockAlignment());
 
@@ -282,7 +283,8 @@ namespace bw64 {
 
       if (frames) {
         rawDataBuffer_.resize(frames * blockAlignment());
-        fileStream_.read(rawDataBuffer_.data(), frames * blockAlignment());
+        fileStream_.read(rawDataBuffer_.data(), static_cast<std::streamsize>(
+                                                    frames * blockAlignment()));
         if (fileStream_.eof())
           throw std::runtime_error("file ended while reading frames");
         if (!fileStream_.good())
@@ -345,7 +347,7 @@ namespace bw64 {
     ChunkHeader parseHeader() {
       uint32_t chunkId;
       uint32_t chunkSize;
-      uint64_t position = fileStream_.tellg();
+      uint64_t position = static_cast<uint64_t>(fileStream_.tellg());
       utils::readValue(fileStream_, chunkId);
       utils::readValue(fileStream_, chunkSize);
       uint64_t chunkSize64 = getChunkSize64(chunkId, chunkSize);

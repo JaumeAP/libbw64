@@ -11,14 +11,15 @@
 #include <memory>
 #include <type_traits>
 #include <stdint.h>
-#include "chunks.hpp"
 
 namespace bw64 {
   namespace utils {
 
     /// @brief Convert char array chunkIds to uint32_t
     inline constexpr uint32_t fourCC(char const p[5]) {
-      return (p[3] << 24) | (p[2] << 16) | (p[1] << 8) | p[0];
+      return (static_cast<uint32_t>(p[3]) << 24) |
+             (static_cast<uint32_t>(p[2]) << 16) |
+             (static_cast<uint32_t>(p[1]) << 8) | static_cast<uint32_t>(p[0]);
     }
     /// @brief Convert uint32_t chunkId to string
     inline std::string fourCCToStr(uint32_t value) {
@@ -40,7 +41,7 @@ namespace bw64 {
     /// Dest may be null if size == 0. EOF and stream errors are checked.
     inline void readChunk(std::istream& stream, char* dest, size_t size) {
       if (size) {
-        stream.read(dest, size);
+        stream.read(dest, static_cast<std::streamsize>(size));
         if (stream.eof())
           throw std::runtime_error("file ended while reading chunk");
         if (!stream.good())
@@ -146,14 +147,16 @@ namespace bw64 {
       IntT value = 0;
       for (size_t i = 0; i < (bytes - 1); i++)
         value |= (static_cast<IntT>(buffer[i]) & 0xff) << (i * 8);
-      // Shift the unsigned value: left-shifting a negative signed value is undefined behaviour. The conversion back
-      // keeps the sign bit, which is what the sign extension needs.
+      // Shift the unsigned value: left-shifting a negative signed value is
+      // undefined behaviour. The conversion back keeps the sign bit, which is
+      // what the sign extension needs.
       using UIntT = typename std::make_unsigned<IntT>::type;
-      value |= static_cast<IntT>(static_cast<UIntT>(static_cast<UIntT>(buffer[bytes - 1]) << ((bytes - 1) * 8)));
+      value |= static_cast<IntT>(static_cast<UIntT>(
+          static_cast<UIntT>(buffer[bytes - 1]) << ((bytes - 1) * 8)));
 
       constexpr T scale_inv = T{1} / scaleFactor<T, bits>();
 
-      return clipSample(scale_inv * value);
+      return clipSample(scale_inv * static_cast<T>(value));
     }
 
     /// @brief Decode (integer) PCM samples as float from char array
@@ -229,7 +232,7 @@ namespace bw64 {
     /// when converting x from From to To, do we need to check that x is not
     /// below the lower bound of To?
     ///
-    /// templated to avoid erronous warnings on MSVC, and not use enable_if
+    /// templated to avoid erroneous warnings on MSVC, and not use enable_if
     template <typename To, typename From>
     struct NeedToCheckLower {
       using FromS = typename std::make_signed<From>::type;

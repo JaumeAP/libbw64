@@ -207,7 +207,7 @@ namespace bw64 {
     uint64_t riffChunkSize() {
       auto last_position = fileStream_.tellp();
       fileStream_.seekp(0, std::ios::end);
-      uint64_t endPos = fileStream_.tellp();
+      uint64_t endPos = static_cast<uint64_t>(fileStream_.tellp());
       fileStream_.seekp(last_position);
       return endPos - 8u;
     }
@@ -267,7 +267,7 @@ namespace bw64 {
     template <typename ChunkType>
     void writeChunk(std::shared_ptr<ChunkType> chunk) {
       if (chunk) {
-        uint64_t position = fileStream_.tellp();
+        uint64_t position = static_cast<uint64_t>(fileStream_.tellp());
         chunkHeaders_.push_back(
             ChunkHeader(chunk->id(), chunk->size(), position));
         utils::writeChunk<ChunkType>(fileStream_, chunk,
@@ -277,7 +277,7 @@ namespace bw64 {
     }
 
     void writeChunkPlaceholder(uint32_t id, uint32_t size) {
-      uint64_t position = fileStream_.tellp();
+      uint64_t position = static_cast<uint64_t>(fileStream_.tellp());
       chunkHeaders_.push_back(ChunkHeader(id, size, position));
       utils::writeChunkPlaceholder(fileStream_, id, size);
     }
@@ -303,7 +303,7 @@ namespace bw64 {
     void seekChunk(uint32_t id) {
       auto header = chunkHeader(id);
       fileStream_.clear();
-      fileStream_.seekp(header.position);
+      fileStream_.seekp(static_cast<std::streamoff>(header.position));
     }
 
     ChunkHeader& chunkHeader(uint32_t id) {
@@ -334,7 +334,8 @@ namespace bw64 {
       utils::encodePcmSamples(inBuffer, &rawDataBuffer_[0],
                               frames * formatChunk()->channelCount(),
                               formatChunk()->bitsPerSample());
-      fileStream_.write(&rawDataBuffer_[0], bytesWritten);
+      fileStream_.write(&rawDataBuffer_[0],
+                        static_cast<std::streamsize>(bytesWritten));
       dataChunk()->setSize(dataChunk()->size() + bytesWritten);
       chunkHeader(utils::fourCC("data")).size = dataChunk()->size();
       return frames;

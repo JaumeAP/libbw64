@@ -2,9 +2,19 @@
 #include "windows.h"  // This is to trigger max / std::numeric_limits::max conflict
 #endif
 #include <catch2/catch.hpp>
-#include "bw64/bw64.hpp"
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <sstream>
+#include <stdexcept>
+#include "bw64/chunks.hpp"
+#include "bw64/utils.hpp"
 
 using namespace bw64;
+
+// NOLINTBEGIN(bugprone-chained-comparison): REQUIRE(a == b) expands to Catch2's
+// decomposer chain, which the check flags
 
 TEST_CASE("fourCC") {
   REQUIRE(utils::fourCCToStr(utils::fourCC("RIFF")) == "RIFF");
@@ -175,51 +185,55 @@ TEST_CASE("encode_decode_pcm_samples_32bit") {
   REQUIRE(samples[4] == Approx(decodedSamples[4]).epsilon(1e-6));
 }
 
-/// check that a given PCM sample value when decoded then encoded results in
-/// the same value
-template <int bytes, typename T>
-void checkDecodeEncodeOne(uint64_t value) {
-  constexpr int bits = 8 * bytes;
+namespace {
+  /// check that a given PCM sample value when decoded then encoded results in
+  /// the same value
+  template <int bytes, typename T>
+  void checkDecodeEncodeOne(uint64_t value) {
+    constexpr int bits = 8 * bytes;
 
-  char sample[bytes];
-  for (size_t c = 0; c < bytes; c++) sample[c] = (value >> (c * 8)) & 0xff;
+    char sample[bytes];
+    for (size_t c = 0; c < bytes; c++)
+      sample[c] = static_cast<char>((value >> (c * 8)) & 0xff);
 
-  T decoded;
-  utils::decodePcmSamples(sample, &decoded, 1, bits);
-  char encoded[bytes];
-  utils::encodePcmSamples(&decoded, encoded, 1, bits);
+    T decoded;
+    utils::decodePcmSamples(sample, &decoded, 1, bits);
+    char encoded[bytes];
+    utils::encodePcmSamples(&decoded, encoded, 1, bits);
 
-  uint64_t encoded_value = 0;
-  for (size_t c = 0; c < bytes; c++)
-    encoded_value |= static_cast<uint64_t>(encoded[c] & 0xff) << (c * 8);
-  CHECK(value == encoded_value);
-}
-
-// check all pcm values with checkDecodeEncodeOne
-template <int bytes, typename T>
-void checkDecodeEncodeAll() {
-  constexpr int bits = 8 * bytes;
-
-  for (uint64_t value = 0; value < (1 << bits); value++)
-    checkDecodeEncodeOne<bytes, T>(value);
-}
-
-// check pcm values around 0, -1 and +1 with checkDecodeEncodeOne
-template <int bytes, typename T>
-void checkDecodeEncodeAroundEdges(uint64_t n) {
-  constexpr int bits = 8 * bytes;
-
-  for (uint64_t value = 0; value < n; value++) {
-    // up from zero
-    checkDecodeEncodeOne<bytes, T>(value);
-    // down from -1
-    checkDecodeEncodeOne<bytes, T>((((uint64_t)1 << bits) - 1) - value);
-    // up from -MAX
-    checkDecodeEncodeOne<bytes, T>(((uint64_t)1 << (bits - 1)) + value);
-    // down from +MAX
-    checkDecodeEncodeOne<bytes, T>((((uint64_t)1 << (bits - 1)) - 1) - value);
+    uint64_t encoded_value = 0;
+    for (size_t c = 0; c < bytes; c++)
+      encoded_value |= static_cast<uint64_t>(encoded[c] & 0xff) << (c * 8);
+    CHECK(value == encoded_value);
   }
-}
+
+  // check all pcm values with checkDecodeEncodeOne
+  template <int bytes, typename T>
+  void checkDecodeEncodeAll() {
+    constexpr int bits = 8 * bytes;
+
+    for (uint64_t value = 0; value < (1 << bits); value++)
+      checkDecodeEncodeOne<bytes, T>(value);
+  }
+
+  // check pcm values around 0, -1 and +1 with checkDecodeEncodeOne
+  template <int bytes, typename T>
+  void checkDecodeEncodeAroundEdges(uint64_t n) {
+    constexpr int bits = 8 * bytes;
+
+    for (uint64_t value = 0; value < n; value++) {
+      // up from zero
+      checkDecodeEncodeOne<bytes, T>(value);
+      // down from -1
+      checkDecodeEncodeOne<bytes, T>((((uint64_t)1 << bits) - 1) - value);
+      // up from -MAX
+      checkDecodeEncodeOne<bytes, T>(((uint64_t)1 << (bits - 1)) + value);
+      // down from +MAX
+      checkDecodeEncodeOne<bytes, T>((((uint64_t)1 << (bits - 1)) - 1) - value);
+    }
+  }
+
+}  // namespace
 
 TEST_CASE("decode_encode_passthrough") {
   SECTION("16 bit float") { checkDecodeEncodeAll<2, float>(); };
@@ -232,8 +246,8 @@ TEST_CASE("write_chunk_with_padding") {
   std::ostringstream stream;
   utils::writeChunk(stream, axmlChunk,
                     static_cast<uint32_t>(axmlChunk->size()));
-  unsigned int headerSize = 8u;
-  unsigned int padding = 1u;
+  const unsigned int headerSize = 8u;
+  const unsigned int padding = 1u;
   REQUIRE(static_cast<uint64_t>(stream.tellp()) ==
           headerSize + axmlChunk->size() + padding);
 }
@@ -243,50 +257,53 @@ TEST_CASE("write_chunk_without_padding") {
   std::ostringstream stream;
   utils::writeChunk(stream, axmlChunk,
                     static_cast<uint32_t>(axmlChunk->size()));
-  unsigned int headerSize = 8u;
-  unsigned int padding = 0u;
+  const unsigned int headerSize = 8u;
+  const unsigned int padding = 0u;
   REQUIRE(static_cast<uint64_t>(stream.tellp()) ==
           headerSize + axmlChunk->size() + padding);
 }
 
-template <typename T>
-void checkSameType() {
-  CHECK_NOTHROW(utils::safeCast<T>((std::numeric_limits<T>::max)()));
-  CHECK_NOTHROW(utils::safeCast<T>(static_cast<T>(0)));
-  CHECK_NOTHROW(utils::safeCast<T>((std::numeric_limits<T>::min)()));
-}
+namespace {
+  template <typename T>
+  void checkSameType() {
+    CHECK_NOTHROW(utils::safeCast<T>((std::numeric_limits<T>::max)()));
+    CHECK_NOTHROW(utils::safeCast<T>(static_cast<T>(0)));
+    CHECK_NOTHROW(utils::safeCast<T>((std::numeric_limits<T>::min)()));
+  }
 
-// when positive range of U is greater than T
-template <typename T, typename U>
-void checkLargerTypePositive() {
-  CHECK_NOTHROW(utils::safeCast<T>(static_cast<U>(0)));
-  CHECK_NOTHROW(
-      utils::safeCast<T>(static_cast<U>((std::numeric_limits<T>::max)())));
-  CHECK_THROWS_WITH(
-      utils::safeCast<T>(static_cast<U>((std::numeric_limits<T>::max)()) + 1),
-      "overflow");
-  CHECK_THROWS_WITH(utils::safeCast<T>((std::numeric_limits<U>::max)()),
-                    "overflow");
+  // when positive range of U is greater than T
+  template <typename T, typename U>
+  void checkLargerTypePositive() {
+    CHECK_NOTHROW(utils::safeCast<T>(static_cast<U>(0)));
+    CHECK_NOTHROW(
+        utils::safeCast<T>(static_cast<U>((std::numeric_limits<T>::max)())));
+    CHECK_THROWS_WITH(
+        utils::safeCast<T>(static_cast<U>((std::numeric_limits<T>::max)()) + 1),
+        "overflow");
+    CHECK_THROWS_WITH(utils::safeCast<T>((std::numeric_limits<U>::max)()),
+                      "overflow");
 
-  CHECK_NOTHROW(utils::safeCast<U>(static_cast<T>(0)));
-  CHECK_NOTHROW(utils::safeCast<U>((std::numeric_limits<T>::max)()));
-}
+    CHECK_NOTHROW(utils::safeCast<U>(static_cast<T>(0)));
+    CHECK_NOTHROW(utils::safeCast<U>((std::numeric_limits<T>::max)()));
+  }
 
-// when negative range of U is greater than T
-template <typename T, typename U>
-void checkLargerTypeNegative() {
-  CHECK_NOTHROW(utils::safeCast<T>(static_cast<U>(0)));
-  CHECK_NOTHROW(
-      utils::safeCast<T>(static_cast<U>((std::numeric_limits<T>::min)())));
-  CHECK_THROWS_WITH(
-      utils::safeCast<T>(static_cast<U>((std::numeric_limits<T>::min)()) - 1),
-      "underflow");
-  CHECK_THROWS_WITH(utils::safeCast<T>((std::numeric_limits<U>::min)()),
-                    "underflow");
+  // when negative range of U is greater than T
+  template <typename T, typename U>
+  void checkLargerTypeNegative() {
+    CHECK_NOTHROW(utils::safeCast<T>(static_cast<U>(0)));
+    CHECK_NOTHROW(
+        utils::safeCast<T>(static_cast<U>((std::numeric_limits<T>::min)())));
+    CHECK_THROWS_WITH(
+        utils::safeCast<T>(static_cast<U>((std::numeric_limits<T>::min)()) - 1),
+        "underflow");
+    CHECK_THROWS_WITH(utils::safeCast<T>((std::numeric_limits<U>::min)()),
+                      "underflow");
 
-  CHECK_NOTHROW(utils::safeCast<U>(static_cast<T>(0)));
-  CHECK_NOTHROW(utils::safeCast<U>((std::numeric_limits<T>::min)()));
-}
+    CHECK_NOTHROW(utils::safeCast<U>(static_cast<T>(0)));
+    CHECK_NOTHROW(utils::safeCast<U>((std::numeric_limits<T>::min)()));
+  }
+
+}  // namespace
 
 TEST_CASE("safe cast") {
   checkSameType<int32_t>();
@@ -307,45 +324,48 @@ TEST_CASE("safe cast") {
   checkLargerTypeNegative<int32_t, int64_t>();
 }
 
-template <typename T>
-void checkAddPositive() {
-  CHECK_NOTHROW(utils::safeAdd<T>(0, 0));
-  CHECK_NOTHROW(utils::safeAdd<T>(0, (std::numeric_limits<T>::max)()));
-  CHECK_NOTHROW(utils::safeAdd<T>((std::numeric_limits<T>::max)(), 0));
+namespace {
+  template <typename T>
+  void checkAddPositive() {
+    CHECK_NOTHROW(utils::safeAdd<T>(0, 0));
+    CHECK_NOTHROW(utils::safeAdd<T>(0, (std::numeric_limits<T>::max)()));
+    CHECK_NOTHROW(utils::safeAdd<T>((std::numeric_limits<T>::max)(), 0));
 
-  CHECK_NOTHROW(utils::safeAdd<T>(1, (std::numeric_limits<T>::max)() - 1));
-  CHECK_NOTHROW(utils::safeAdd<T>((std::numeric_limits<T>::max)() - 1, 1));
+    CHECK_NOTHROW(utils::safeAdd<T>(1, (std::numeric_limits<T>::max)() - 1));
+    CHECK_NOTHROW(utils::safeAdd<T>((std::numeric_limits<T>::max)() - 1, 1));
 
-  CHECK_THROWS_WITH(utils::safeAdd<T>(1, (std::numeric_limits<T>::max)()),
-                    "overflow");
-  CHECK_THROWS_WITH(utils::safeAdd<T>((std::numeric_limits<T>::max)(), 1),
-                    "overflow");
+    CHECK_THROWS_WITH(utils::safeAdd<T>(1, (std::numeric_limits<T>::max)()),
+                      "overflow");
+    CHECK_THROWS_WITH(utils::safeAdd<T>((std::numeric_limits<T>::max)(), 1),
+                      "overflow");
 
-  CHECK_THROWS_WITH(utils::safeAdd<T>((std::numeric_limits<T>::max)(),
-                                      (std::numeric_limits<T>::max)()),
-                    "overflow");
-}
+    CHECK_THROWS_WITH(utils::safeAdd<T>((std::numeric_limits<T>::max)(),
+                                        (std::numeric_limits<T>::max)()),
+                      "overflow");
+  }
 
-template <typename T>
-void checkAddNegative() {
-  CHECK_NOTHROW(utils::safeAdd<T>(0, 0));
-  CHECK_NOTHROW(utils::safeAdd<T>(0, (std::numeric_limits<T>::min)()));
-  CHECK_NOTHROW(utils::safeAdd<T>((std::numeric_limits<T>::min)(), 0));
-  CHECK_NOTHROW(utils::safeAdd<T>(1, (std::numeric_limits<T>::min)()));
-  CHECK_NOTHROW(utils::safeAdd<T>((std::numeric_limits<T>::min)(), 1));
+  template <typename T>
+  void checkAddNegative() {
+    CHECK_NOTHROW(utils::safeAdd<T>(0, 0));
+    CHECK_NOTHROW(utils::safeAdd<T>(0, (std::numeric_limits<T>::min)()));
+    CHECK_NOTHROW(utils::safeAdd<T>((std::numeric_limits<T>::min)(), 0));
+    CHECK_NOTHROW(utils::safeAdd<T>(1, (std::numeric_limits<T>::min)()));
+    CHECK_NOTHROW(utils::safeAdd<T>((std::numeric_limits<T>::min)(), 1));
 
-  CHECK_NOTHROW(utils::safeAdd<T>(-1, (std::numeric_limits<T>::max)()));
-  CHECK_NOTHROW(utils::safeAdd<T>((std::numeric_limits<T>::max)(), -1));
+    CHECK_NOTHROW(utils::safeAdd<T>(-1, (std::numeric_limits<T>::max)()));
+    CHECK_NOTHROW(utils::safeAdd<T>((std::numeric_limits<T>::max)(), -1));
 
-  CHECK_THROWS_WITH(utils::safeAdd<T>(-1, (std::numeric_limits<T>::min)()),
-                    "underflow");
-  CHECK_THROWS_WITH(utils::safeAdd<T>((std::numeric_limits<T>::min)(), -1),
-                    "underflow");
+    CHECK_THROWS_WITH(utils::safeAdd<T>(-1, (std::numeric_limits<T>::min)()),
+                      "underflow");
+    CHECK_THROWS_WITH(utils::safeAdd<T>((std::numeric_limits<T>::min)(), -1),
+                      "underflow");
 
-  CHECK_THROWS_WITH(utils::safeAdd<T>((std::numeric_limits<T>::min)(),
-                                      (std::numeric_limits<T>::min)()),
-                    "underflow");
-}
+    CHECK_THROWS_WITH(utils::safeAdd<T>((std::numeric_limits<T>::min)(),
+                                        (std::numeric_limits<T>::min)()),
+                      "underflow");
+  }
+
+}  // namespace
 
 TEST_CASE("safe add") {
   checkAddPositive<uint32_t>();
@@ -356,3 +376,5 @@ TEST_CASE("safe add") {
   checkAddNegative<int32_t>();
   checkAddNegative<int64_t>();
 }
+
+// NOLINTEND(bugprone-chained-comparison)

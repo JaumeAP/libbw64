@@ -214,14 +214,14 @@ namespace bw64 {
 
     std::map<uint32_t, uint64_t> table;
     for (uint32_t i = 0; i < tableLength; ++i) {
-      uint32_t id;
-      uint64_t size;
-      utils::readValue(stream, id);
-      utils::readValue(stream, size);
-      table[id] = size;
+      uint32_t entryId;
+      uint64_t entrySize;
+      utils::readValue(stream, entryId);
+      utils::readValue(stream, entrySize);
+      table[entryId] = entrySize;
     }
     // skip junk data
-    stream.seekg(size - minSize, std::ios::cur);
+    stream.seekg(static_cast<std::streamoff>(size - minSize), std::ios::cur);
     if (!stream.good())
       throw std::runtime_error("file error while seeking past ds64 chunk");
 
@@ -243,7 +243,7 @@ namespace bw64 {
   inline std::shared_ptr<Chunk> parseChunk(std::istream& stream,
                                            ChunkHeader header) {
     stream.clear();
-    stream.seekg(header.position + 8u);
+    stream.seekg(static_cast<std::streamoff>(header.position + 8u));
     if (!stream.good())
       throw std::runtime_error(
           "file error while seeking past chunk header chunk");
