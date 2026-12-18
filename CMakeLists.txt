@@ -39,8 +39,9 @@ include(FeatureSummary)
 option(BW64_EXAMPLES "Build examples" ${IS_ROOT_PROJECT})
 option(BW64_UNIT_TESTS "Build units tests" ${IS_ROOT_PROJECT})
 option(BW64_PACKAGE_AND_INSTALL "Package and install libbw64" ${IS_ROOT_PROJECT})
-# The optional compiled audio file layer (include/bw64/audio_file.hpp). Off by default: the library stays header-only.
-option(BW64_AUDIO_FILE "Build the compiled audio file layer (bw64_audio)" OFF)
+# The optional compiled audio file layer (include/bw64/audio_file.hpp). On in a root build, so it is built, tested and
+# analysed with the rest; off when libbw64 is a subproject, where the library stays header-only.
+option(BW64_AUDIO_FILE "Build the compiled audio file layer (bw64_audio)" ${IS_ROOT_PROJECT})
 # Which code reads and writes the files in that layer: AUTO is AudioToolbox on Apple when the framework is found, the code
 # of libbw64 otherwise. AUDIOTOOLBOX and LIBBW64 are errors at configure time when they cannot be had.
 set(BW64_AUDIO_BACKEND AUTO CACHE STRING "Backend of the audio file layer: AUTO, AUDIOTOOLBOX or LIBBW64")
