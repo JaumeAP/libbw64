@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 #include "bw64/chunks.hpp"
 #include "bw64/parser.hpp"
 #include "bw64/utils.hpp"
@@ -398,11 +399,13 @@ TEST_CASE("axml_chunk_bench", "[.bench]") {
   };
 
   BENCHMARK_ADVANCED("from string move")(Catch::Benchmark::Chronometer meter) {
-    meter.measure([&] {
-      // shortcut: a fresh copy per run (the benchmark runs the lambda many
-      // times), so the copy is timed too
-      std::string str_data_copy(str_data);
-      const AxmlChunk chunk(std::move(str_data_copy));
+    // one string per run, made before the timing starts, so only the move is
+    // timed and no run moves from an already moved-from string
+    std::vector<std::string> copies(static_cast<size_t>(meter.runs()),
+                                    str_data);
+
+    meter.measure([&](int run) {
+      const AxmlChunk chunk(std::move(copies[static_cast<size_t>(run)]));
       return chunk.size();
     });
   };
