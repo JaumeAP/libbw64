@@ -1,9 +1,19 @@
 #include <catch2/catch.hpp>
-#include "bw64/bw64.hpp"
+#include <cstddef>
+#include <memory>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+#include "bw64/chunks.hpp"
 #include "bw64/parser.hpp"
 #include "bw64/utils.hpp"
 
 using namespace bw64;
+
+// NOLINTBEGIN(bugprone-chained-comparison): REQUIRE(a == b) expands to Catch2's
+// decomposer chain, which the check flags
 
 TEST_CASE("format_info_chunk") {
   // basic test
@@ -355,7 +365,7 @@ TEST_CASE("ds64_chunk") {
 }
 
 TEST_CASE("axml_chunk") {
-  size_t size = 200;
+  const size_t size = 200;
 
   std::string str_data(size, 0);
   const char* axml_str = "AXML";
@@ -364,7 +374,7 @@ TEST_CASE("axml_chunk") {
   // check that null bytes are passed correctly
   str_data[100] = 0;
 
-  AxmlChunk chunk(str_data);
+  const AxmlChunk chunk(str_data);
 
   REQUIRE(chunk.size() == size);
   REQUIRE(chunk.data() == str_data);
@@ -372,33 +382,36 @@ TEST_CASE("axml_chunk") {
   std::ostringstream stream;
   chunk.write(stream);
 
-  REQUIRE(stream.tellp() == size);
+  REQUIRE(static_cast<size_t>(stream.tellp()) == size);
   REQUIRE(stream.str() == str_data);
 }
 
 TEST_CASE("axml_chunk_bench", "[.bench]") {
-  size_t size = 10000000;
+  const size_t size = 10000000;
 
   std::string str_data(size, 0);
   const char* pattern = "AXML";
   for (size_t i = 0; i < size; i++) str_data[i] = pattern[i % 4];
 
   BENCHMARK("from string copy") {
-    AxmlChunk chunk(str_data);
+    const AxmlChunk chunk(str_data);
     return chunk.size();
   };
 
   BENCHMARK_ADVANCED("from string move")(Catch::Benchmark::Chronometer meter) {
-    std::string str_data_copy(str_data);
+    // one string per run, made before the timing starts, so only the move is
+    // timed and no run moves from an already moved-from string
+    std::vector<std::string> copies(static_cast<size_t>(meter.runs()),
+                                    str_data);
 
-    meter.measure([&] {
-      AxmlChunk chunk(std::move(str_data_copy));
+    meter.measure([&](int run) {
+      const AxmlChunk chunk(std::move(copies[static_cast<size_t>(run)]));
       return chunk.size();
     });
   };
 
   BENCHMARK_ADVANCED("write")(Catch::Benchmark::Chronometer meter) {
-    AxmlChunk chunk(str_data);
+    const AxmlChunk chunk(str_data);
     std::ostringstream stream;
 
     meter.measure([&] {
@@ -407,3 +420,5 @@ TEST_CASE("axml_chunk_bench", "[.bench]") {
     });
   };
 }
+
+// NOLINTEND(bugprone-chained-comparison)

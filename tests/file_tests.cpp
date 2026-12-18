@@ -1,9 +1,24 @@
 #include <catch2/catch.hpp>
-#include <sstream>
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <ios>
+#include <iterator>
+#include <memory>
+#include <ostream>
 #include <random>
+#include <stdexcept>
+#include <utility>
+#include <vector>
 #include "bw64/bw64.hpp"
+#include "bw64/chunks.hpp"
+#include "bw64/utils.hpp"
 
 using namespace bw64;
+
+// NOLINTBEGIN(bugprone-chained-comparison): REQUIRE(a == b) expands to Catch2's
+// decomposer chain, which the check flags
 
 TEST_CASE("read_file_not_found") {
   REQUIRE_THROWS_AS(readFile("file_not_found.wav"), std::runtime_error);
@@ -125,7 +140,7 @@ TEST_CASE("write_16bit") {
   REQUIRE(bw64File->sampleRate() == 48000);
   REQUIRE(bw64File->bitDepth() == 16);
 
-  int frames = 4800;
+  const uint64_t frames = 4800;
   std::vector<float> data(frames * bw64File->channels(), 0.0);
   bw64File->write(&data[0], frames);
   REQUIRE(bw64File->framesWritten() == frames);
@@ -139,7 +154,7 @@ TEST_CASE("write_24bit") {
   REQUIRE(bw64File->sampleRate() == 48000);
   REQUIRE(bw64File->bitDepth() == 24);
 
-  int frames = 4800;
+  const uint64_t frames = 4800;
   std::vector<float> data(frames * bw64File->channels(), 0.0);
   bw64File->write(&data[0], frames);
   REQUIRE(bw64File->framesWritten() == frames);
@@ -153,24 +168,28 @@ TEST_CASE("write_32bit") {
   REQUIRE(bw64File->sampleRate() == 48000);
   REQUIRE(bw64File->bitDepth() == 32);
 
-  int frames = 4800;
+  const uint64_t frames = 4800;
   std::vector<float> data(frames * bw64File->channels(), 0.0);
   bw64File->write(&data[0], frames);
   REQUIRE(bw64File->framesWritten() == frames);
   bw64File->close();
 }
 
-void writeClipped(const std::string& filename, uint16_t bitDepth,
-                  uint64_t frames, uint16_t channels = 1u,
-                  uint32_t sampleRate = 48000u) {
-  auto bw64File = writeFile(filename, channels, sampleRate, bitDepth);
-  std::vector<float> data(frames * channels, 2.f);
-  bw64File->write(&data[0], frames);
-  bw64File->close();
-}
+namespace {
+  // Test helper: the argument order is fixed by its call sites.
+  // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+  void writeClipped(const std::string& filename, uint16_t bitDepth,
+                    uint64_t frames, uint16_t channels = 1u,
+                    uint32_t sampleRate = 48000u) {
+    auto bw64File = writeFile(filename, channels, sampleRate, bitDepth);
+    std::vector<float> data(frames * channels, 2.f);
+    bw64File->write(&data[0], frames);
+    bw64File->close();
+  }
+}  // namespace
 
 TEST_CASE("write_read_16bit_clipped") {
-  int frames = 4800;
+  const uint64_t frames = 4800;
   writeClipped("write_read_16bit_clipped.wav", 16, frames);
   auto bw64File = readFile("write_read_16bit_clipped.wav");
   std::vector<float> data(frames * bw64File->channels(), 0.f);
@@ -186,7 +205,7 @@ TEST_CASE("write_read_16bit_clipped") {
 }
 
 TEST_CASE("write_read_24bit_clipped") {
-  int frames = 4800;
+  const uint64_t frames = 4800;
   writeClipped("write_read_24bit_clipped.wav", 24, frames);
   auto bw64File = readFile("write_read_24bit_clipped.wav");
   std::vector<float> data(frames * bw64File->channels(), 0.f);
@@ -202,7 +221,7 @@ TEST_CASE("write_read_24bit_clipped") {
 }
 
 TEST_CASE("write_read_32bit_clipped") {
-  int frames = 4800;
+  const uint64_t frames = 4800;
   writeClipped("write_read_32bit_clipped.wav", 32, frames);
   auto bw64File = readFile("write_read_32bit_clipped.wav");
   std::vector<float> data(frames * bw64File->channels(), 0.f);
@@ -217,24 +236,28 @@ TEST_CASE("write_read_32bit_clipped") {
   REQUIRE(data.at(3200) == Approx(1.f).epsilon(1e-6));
 }
 
-void writeRandom(const std::string& filename, uint16_t bitDepth,
-                 uint64_t frames, uint16_t channels = 1u,
-                 uint32_t sampleRate = 48000u) {
-  // Generate vector with random values between -1.f and 1.f
-  std::random_device rd;
-  std::mt19937 engine(rd());
-  std::uniform_real_distribution<float> dist(-1.f, 1.f);
-  auto gen = [&]() { return dist(engine); };
-  std::vector<float> data(frames * channels);
-  generate(begin(data), end(data), gen);
+namespace {
+  // Test helper: the argument order is fixed by its call sites.
+  // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+  void writeRandom(const std::string& filename, uint16_t bitDepth,
+                   uint64_t frames, uint16_t channels = 1u,
+                   uint32_t sampleRate = 48000u) {
+    // Generate vector with random values between -1.f and 1.f
+    std::random_device rd;
+    std::mt19937 engine(rd());
+    std::uniform_real_distribution<float> dist(-1.f, 1.f);
+    auto gen = [&]() { return dist(engine); };
+    std::vector<float> data(frames * channels);
+    generate(begin(data), end(data), gen);
 
-  auto bw64File = writeFile(filename, channels, sampleRate, bitDepth);
-  bw64File->write(&data[0], frames);
-  bw64File->close();
-}
+    auto bw64File = writeFile(filename, channels, sampleRate, bitDepth);
+    bw64File->write(&data[0], frames);
+    bw64File->close();
+  }
+}  // namespace
 
 TEST_CASE("write_read_riff_header") {
-  int frames = 4800;
+  const uint64_t frames = 4800;
   writeRandom("write_read_riff_header.wav", 32, frames);
   auto bw64File = readFile("write_read_riff_header.wav");
   REQUIRE(bw64File->fileFormat() == utils::fourCC("RIFF"));
@@ -255,14 +278,14 @@ TEST_CASE("write_read_riff_header") {
 }
 
 TEST_CASE("write_read_96000") {
-  int frames = 9600;
+  const uint64_t frames = 9600;
   writeRandom("write_read_96000.wav", 32, frames, 1u, 96000u);
   auto bw64File = readFile("write_read_96000.wav");
   REQUIRE(bw64File->sampleRate() == 96000u);
 }
 
 TEST_CASE("can_read_all_frames") {
-  int frames = 13;
+  const uint64_t frames = 13;
   auto bw64File = readFile("noise_24bit_uneven_data_chunk_size.wav");
   REQUIRE(bw64File->numberOfFrames() == 13);
   std::vector<float> data(frames * bw64File->channels(), 0.f);
@@ -271,7 +294,7 @@ TEST_CASE("can_read_all_frames") {
 }
 
 TEST_CASE("write_read_odd_chunks_after") {
-  int frames = 13;
+  const uint64_t frames = 13;
 
   {
     std::vector<float> data(frames, 0.5);
@@ -291,14 +314,14 @@ TEST_CASE("write_read_odd_chunks_after") {
 }
 
 TEST_CASE("write_read_unknown_chunks") {
-  int frames = 13;
+  const uint64_t frames = 13;
   // odd sizes on purpose: the writer pads, the reader must not return the pad
   const std::vector<char> before = {'a', 'b', 'c'};
   const std::vector<char> after = {'x', 'y', 'z', 'w', 'v'};
 
   {
     std::vector<float> data(frames, 0.5);
-    std::vector<std::shared_ptr<Chunk>> chunksBeforeData = {
+    const std::vector<std::shared_ptr<Chunk>> chunksBeforeData = {
         std::make_shared<UnknownChunk>(utils::fourCC("pre "), before)};
     Bw64Writer writer("write_read_unknown_chunks.wav", 1, 48000, 24,
                       chunksBeforeData);
@@ -328,10 +351,10 @@ TEST_CASE("write_read_unknown_chunks") {
 }
 
 TEST_CASE("write_read_big", "[.big]") {
-  uint64_t frames = 0x90000000UL;
-  uint64_t blockSize = 0x1000UL;
+  const uint64_t frames = 0x90000000UL;
+  const uint64_t blockSize = 0x1000UL;
 
-  std::string filename = "big.wav";
+  const std::string filename = "big.wav";
   {
     auto bw64File = writeFile(filename, 1, 48000, 16);
 
@@ -362,13 +385,13 @@ TEST_CASE("write_read_big", "[.big]") {
     }
   }
 
-  remove(filename.c_str());
+  static_cast<void>(std::remove(filename.c_str()));
 }
 
 TEST_CASE("write_read_big_axml", "[.big]") {
-  std::string filename = "big_axml.wav";
-  size_t blockSize = 1000;
-  uint64_t axml_size = 0x100000000ull;
+  const std::string filename = "big_axml.wav";
+  const size_t blockSize = 1000;
+  const uint64_t axml_size = 0x100000000ull;
 
   const char* pattern = "AXML";
 
@@ -415,28 +438,32 @@ TEST_CASE("write_read_big_axml", "[.big]") {
     }
   }
 
-  remove(filename.c_str());
+  static_cast<void>(std::remove(filename.c_str()));
 }
 
-/// dummy chunk that just writes spaces
-class MegaChunk : public Chunk {
- public:
-  MegaChunk(uint32_t id, uint64_t size) : id_(id), size_(size) {}
+namespace {
+  /// dummy chunk that just writes spaces
+  class MegaChunk : public Chunk {
+   public:
+    // Test helper: the argument order is fixed by its call sites.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    MegaChunk(uint32_t id, uint64_t size) : id_(id), size_(size) {}
 
-  uint32_t id() const override { return id_; }
-  uint64_t size() const override { return size_; }
+    uint32_t id() const override { return id_; }
+    uint64_t size() const override { return size_; }
 
-  void write(std::ostream& stream) const override {
-    for (size_t i = 0; i < size_; i++) stream << ' ';
-  }
+    void write(std::ostream& stream) const override {
+      for (size_t i = 0; i < size_; i++) stream << ' ';
+    }
 
- private:
-  uint32_t id_;
-  uint64_t size_;
-};
+   private:
+    uint32_t id_;
+    uint64_t size_;
+  };
+}  // namespace
 
 TEST_CASE("write_too_many_big_chunks", "[.big]") {
-  std::string filename = "too_many_big_chunks.wav";
+  const std::string filename = "too_many_big_chunks.wav";
 
   auto bw64File = writeFile(filename, 1, 48000, 16, nullptr);
 
@@ -450,5 +477,7 @@ TEST_CASE("write_too_many_big_chunks", "[.big]") {
       bw64File->close(),
       "ds64 chunk is too large (52 bytes) to overwrite JUNK chunk (40 bytes)");
 
-  remove(filename.c_str());
+  static_cast<void>(std::remove(filename.c_str()));
 }
+
+// NOLINTEND(bugprone-chained-comparison)

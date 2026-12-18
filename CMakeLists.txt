@@ -10,6 +10,11 @@ include_directories(include)
 # init project
 ############################################################
 project(libbw64 VERSION 0.10.0)
+# The build standard rewrites every target of the top-level source folder, so it applies only to a root build of this
+# library, never to a consumer that adds libbw64 as a subproject. It needs CMake 3.19 (cmake_language(DEFER)).
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR AND NOT CMAKE_VERSION VERSION_LESS 3.19)
+  include(cmake/BuildStandard.cmake)
+endif()
 
 if(${PROJECT_SOURCE_DIR} STREQUAL ${CMAKE_SOURCE_DIR})
   set(IS_ROOT_PROJECT TRUE)

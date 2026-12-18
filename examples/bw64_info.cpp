@@ -1,39 +1,41 @@
+#include <cstdlib>
 #include <iostream>
 #include <bw64/bw64.hpp>
+#include <bw64/utils.hpp>
 
 using namespace bw64;
 
+// Example program: an uncaught library exception ends it.
+// NOLINTNEXTLINE(bugprone-exception-escape)
 int main(int argc, char const* argv[]) {
   if (argc != 2) {
-    std::cout << "usage: " << argv[0] << " [BW64_FILE]" << std::endl;
+    std::cout << "usage: " << argv[0] << " [BW64_FILE]" << '\n';
     exit(1);
   }
   auto bw64File = readFile(argv[1]);
 
-  std::cout << "Format:" << std::endl;
-  std::cout << " - formatTag: " << bw64File->formatTag() << std::endl;
-  std::cout << " - channels: " << bw64File->channels() << std::endl;
-  std::cout << " - sampleRate: " << bw64File->sampleRate() << std::endl;
-  std::cout << " - bitDepth: " << bw64File->bitDepth() << std::endl;
-  std::cout << " - numerOfFrames: " << bw64File->numberOfFrames() << std::endl;
+  std::cout << "Format:" << '\n';
+  std::cout << " - formatTag: " << bw64File->formatTag() << '\n';
+  std::cout << " - channels: " << bw64File->channels() << '\n';
+  std::cout << " - sampleRate: " << bw64File->sampleRate() << '\n';
+  std::cout << " - bitDepth: " << bw64File->bitDepth() << '\n';
+  std::cout << " - numerOfFrames: " << bw64File->numberOfFrames() << '\n';
 
-  std::cout << "chunkIds:" << std::endl;
+  std::cout << "chunkIds:" << '\n';
   for (auto& chunk : bw64File->chunks()) {
-    std::cout << " - " << '\'' << utils::fourCCToStr(chunk.id) << '\''
-              << std::endl;
+    std::cout << " - " << '\'' << utils::fourCCToStr(chunk.id) << '\'' << '\n';
   }
 
   if (bw64File->hasChunk(utils::fourCC("chna"))) {
     if (auto chnaChunk = bw64File->chnaChunk()) {
-      std::cout << "ChnaChunk:" << std::endl;
-      std::cout << " - numTracks: " << chnaChunk->numTracks() << std::endl;
-      std::cout << " - numUids: " << chnaChunk->numUids() << std::endl;
-      std::cout << " - audioIds:" << std::endl;
+      std::cout << "ChnaChunk:" << '\n';
+      std::cout << " - numTracks: " << chnaChunk->numTracks() << '\n';
+      std::cout << " - numUids: " << chnaChunk->numUids() << '\n';
+      std::cout << " - audioIds:" << '\n';
       for (auto audioId : chnaChunk->audioIds()) {
         std::cout << "   - ";
         std::cout << audioId.trackIndex() << ", " << audioId.uid() << ", "
-                  << audioId.trackRef() << ", " << audioId.packRef()
-                  << std::endl;
+                  << audioId.trackRef() << ", " << audioId.packRef() << '\n';
       }
     }
   }
