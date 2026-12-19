@@ -164,7 +164,7 @@ if not on_rtd:  # only import and set the theme if we're building docs locally
     # The theme is a docs-only dependency, installed from docs/requirements.txt, not in the test environment.
     import sphinx_rtd_theme  # pyright: ignore[reportMissingImports]  # pylint: disable=import-error
 
-    html_theme ='sphinx_rtd_theme'
+    html_theme = 'sphinx_rtd_theme'
     html_theme_path = [sphinx_rtd_theme.get_html_theme_path()]
 else:
     html_context = {
