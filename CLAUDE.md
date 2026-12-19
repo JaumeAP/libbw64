@@ -8,4 +8,6 @@ Author: Jaume Puig <67775269+JaumeAP@users.noreply.github.com>
 
 Test glob: \*\_tests.cpp
 
+Format exclude: submodules/\*
+
 Analyze exclude: src/audio_file_libbw64.cpp

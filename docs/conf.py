@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 #
 # Configuration file for the Sphinx documentation builder.
 #
@@ -13,15 +12,16 @@
 # documentation root, use os.path.abspath to make it absolute, like shown here.
 #
 import os
-import sys
 import subprocess
+import sys
+
 # sys.path.insert(0, os.path.abspath('.'))
 
 
 # -- Project information -----------------------------------------------------
 
 project = 'libbw64'
-copyright = '2018, Institut für Rundfunktechnik GmbH'
+copyright = '2018, Institut für Rundfunktechnik GmbH'  # pylint: disable=redefined-builtin  # Sphinx reads this name
 author = 'Institut für Rundfunktechnik GmbH'
 
 # The short X.Y version
@@ -121,7 +121,7 @@ latex_elements = {
 
     # Additional stuff for the LaTeX preamble.
     #
-    'preamble': '\DeclareUnicodeCharacter{00A0}{}',
+    'preamble': r'\DeclareUnicodeCharacter{00A0}{}',
 
     # Latex figure (float) alignment
     #
@@ -161,8 +161,10 @@ texinfo_documents = [
 on_rtd = os.environ.get('READTHEDOCS', None) == 'True'
 
 if not on_rtd:  # only import and set the theme if we're building docs locally
-    import sphinx_rtd_theme
-    html_theme = 'sphinx_rtd_theme'
+    # The theme is a docs-only dependency, installed from docs/requirements.txt, not in the test environment.
+    import sphinx_rtd_theme  # pyright: ignore[reportMissingImports]  # pylint: disable=import-error
+
+    html_theme ='sphinx_rtd_theme'
     html_theme_path = [sphinx_rtd_theme.get_html_theme_path()]
 else:
     html_context = {
@@ -182,9 +184,9 @@ def generate_doxygen_xml(app):
         subprocess.call(['doxygen', '--version'])
         retcode = subprocess.call(['doxygen'], cwd=app.confdir)
         if retcode < 0:
-            sys.stderr.write("doxygen error code: {}\n".format(-retcode))
+            sys.stderr.write(f"doxygen error code: {-retcode}\n")
     except OSError as e:
-        sys.stderr.write("doxygen execution failed: {}\n".format(e))
+        sys.stderr.write(f"doxygen execution failed: {e}\n")
 
 
 def setup(app):
