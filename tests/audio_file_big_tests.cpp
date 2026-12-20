@@ -11,7 +11,7 @@
 // 64-bit RIFF size (the file size - 8) at body offset 0 and the 64-bit data
 // size at body offset 8; a plain RIFF file holds sizes up to 0xFFFFFFFF.
 
-#include <catch2/catch.hpp>
+#include <catch2/catch_all.hpp>
 
 #include "bw64/audio_file.hpp"
 

@@ -1,4 +1,4 @@
-include(${PROJECT_SOURCE_DIR}/submodules/catch2.cmake)
+find_package(Catch2 3 REQUIRED)
 
 # --- unit tests ---
 function(add_bw64_test name)
@@ -6,10 +6,7 @@ function(add_bw64_test name)
   target_link_libraries(${name}
     PRIVATE
     bw64
-    catch2
-  )
-  target_include_directories(${name} PRIVATE
-    ${CMAKE_SOURCE_DIR}/submodules
+    Catch2::Catch2WithMain
   )
   add_test(
     NAME ${name}
