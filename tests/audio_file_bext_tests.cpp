@@ -3,7 +3,7 @@
 // and the chunks the reader hands back. The files are written into
 // BW64_AUDIO_TEST_SCRATCH.
 
-#include <catch2/catch.hpp>
+#include <catch2/catch_all.hpp>
 
 #include "audio_file_test_support.hpp"
 #include "bw64/audio_file.hpp"
