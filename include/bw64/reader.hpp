@@ -126,8 +126,8 @@ namespace bw64 {
       std::vector<char> foundChunks;
       auto chunk =
           std::copy_if(chunks.begin(), chunks.end(), foundChunks.begin(),
-                       [chunkId](const std::shared_ptr<Chunk> candidate) {
-                         return candidate->id() == chunkId;
+                       [chunkId](const std::shared_ptr<Chunk> entry) {
+                         return entry->id() == chunkId;
                        });
       return foundChunks;
     }
@@ -136,11 +136,10 @@ namespace bw64 {
     std::shared_ptr<ChunkType> chunk(
         const std::vector<std::shared_ptr<Chunk>>& chunks,
         uint32_t chunkId) const {
-      auto chunk =
-          std::find_if(chunks.begin(), chunks.end(),
-                       [chunkId](const std::shared_ptr<Chunk> candidate) {
-                         return candidate->id() == chunkId;
-                       });
+      auto chunk = std::find_if(chunks.begin(), chunks.end(),
+                                [chunkId](const std::shared_ptr<Chunk> entry) {
+                                  return entry->id() == chunkId;
+                                });
       if (chunk != chunks.end()) {
         return std::static_pointer_cast<ChunkType>(*chunk);
       } else {
