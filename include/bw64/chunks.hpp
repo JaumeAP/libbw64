@@ -23,8 +23,9 @@ namespace bw64 {
    * found chunks will be saved in ChunkHeader objects.
    */
   struct ChunkHeader {
-    ChunkHeader(uint32_t id = 0, uint64_t size = 0, uint64_t position = 0)
-        : id(id), size(size), position(position) {}
+    ChunkHeader(uint32_t chunkId = 0, uint64_t chunkSize = 0,
+                uint64_t chunkPosition = 0)
+        : id(chunkId), size(chunkSize), position(chunkPosition) {}
     uint32_t id;
     uint64_t size;
     uint64_t position;
