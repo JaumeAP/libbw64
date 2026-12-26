@@ -124,7 +124,7 @@ namespace bw64 {
         value_int = static_cast<IntT>(std::lrint(value));
 
       for (size_t i = 0; i < bytes; i++)
-        buffer[i] = (value_int >> (8 * i)) & 0xff;
+        buffer[i] = static_cast<char>((value_int >> (8 * i)) & 0xff);
     }
 
     /// decode one sample from PCM

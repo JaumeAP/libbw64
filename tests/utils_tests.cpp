@@ -192,13 +192,13 @@ namespace {
   void checkDecodeEncodeOne(uint64_t value) {
     constexpr int bits = 8 * bytes;
 
-    char sample[bytes];
+    char sample[static_cast<size_t>(bytes)];
     for (size_t c = 0; c < bytes; c++)
       sample[c] = static_cast<char>((value >> (c * 8)) & 0xff);
 
     T decoded;
     utils::decodePcmSamples(sample, &decoded, 1, bits);
-    char encoded[bytes];
+    char encoded[static_cast<size_t>(bytes)];
     utils::encodePcmSamples(&decoded, encoded, 1, bits);
 
     uint64_t encoded_value = 0;

@@ -55,7 +55,7 @@ namespace bw64 {
     if (size >= 18) {
       utils::readValue(stream, cbSize);
 
-      if (size != 18 + cbSize) {
+      if (size != 18u + cbSize) {
         throw std::runtime_error("fmt chunk is not as specified in cbSize");
       }
     } else {
